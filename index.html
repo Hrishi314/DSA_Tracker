@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DSA Tracker — Personal LeetCode Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg:#0a0e17;--surface:#111827;--surface2:#1a2236;--surface3:#1f2d45;
+  --border:rgba(99,179,237,0.12);--border2:rgba(99,179,237,0.22);
+  --accent:#38bdf8;--accent2:#7dd3fc;
+  --green:#34d399;--green-bg:rgba(52,211,153,0.1);
+  --yellow:#fbbf24;--yellow-bg:rgba(251,191,36,0.1);
+  --red:#f87171;--red-bg:rgba(248,113,113,0.1);
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+  --solved-row:rgba(52,211,153,0.04);--r:8px;--r2:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(56,189,248,0.06) 0%,transparent 70%);pointer-events:none;z-index:0}
+
+/* Upload screen */
+#upload-screen{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);gap:0}
+.upload-logo{font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:.12em;color:var(--accent);margin-bottom:48px;display:flex;align-items:center;gap:10px}
+.upload-logo span{opacity:.5;color:var(--text2)}
+.upload-card{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:56px 64px;max-width:540px;width:90%;text-align:center}
+.upload-card h1{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:10px}
+.upload-card p{color:var(--text2);font-size:14px;line-height:1.7;margin-bottom:36px}
+.drop-zone{border:1.5px dashed var(--border2);border-radius:var(--r2);padding:40px 24px;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--accent);background:rgba(56,189,248,0.04)}
+.drop-zone svg{width:40px;height:40px;stroke:var(--accent);margin-bottom:12px;opacity:.7}
+.drop-zone p{color:var(--text2);font-size:14px;margin:0}
+.drop-zone strong{color:var(--accent)}
+#csv-file-input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-hint{margin-top:20px;font-size:12px;color:var(--text3);font-family:'JetBrains Mono',monospace;line-height:1.8}
+.btn-demo{margin-top:24px;background:transparent;border:1px solid var(--border2);color:var(--text2);padding:10px 20px;border-radius:var(--r);cursor:pointer;font-family:'Syne',sans-serif;font-size:13px;transition:all .2s}
+.btn-demo:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Main app */
+#app{position:relative;z-index:1;display:none}
+
+/* Header */
+header{border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;gap:16px;height:60px;position:sticky;top:0;background:rgba(10,14,23,.92);backdrop-filter:blur(12px);z-index:50}
+.logo{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:var(--accent);letter-spacing:.05em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo .slash{color:var(--text3);font-weight:400}
+header .spacer{flex:1}
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-wrap svg{position:absolute;left:12px;width:15px;height:15px;stroke:var(--text3);pointer-events:none}
+#search{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);padding:7px 14px 7px 36px;font-size:13px;font-family:'Syne',sans-serif;width:260px;outline:none;transition:border-color .2s}
+#search:focus{border-color:var(--accent)}
+#search::placeholder{color:var(--text3)}
+.header-btn{background:transparent;border:1px solid var(--border2);color:var(--text2);padding:7px 14px;border-radius:var(--r);cursor:pointer;font-size:12px;font-family:'Syne',sans-serif;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.header-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Stats bar */
+.stats-bar{display:flex;gap:16px;padding:20px 32px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.stat-chip{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:14px 20px;display:flex;flex-direction:column;gap:4px;min-width:110px}
+.stat-chip .label{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.stat-chip .value{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.stat-chip.total .value{color:var(--accent2)}
+.stat-chip.solved .value{color:var(--green)}
+.stat-chip.easy .value{color:var(--green)}
+.stat-chip.medium .value{color:var(--yellow)}
+.stat-chip.hard .value{color:var(--red)}
+.progress-wrap{flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:14px 20px;display:flex;flex-direction:column;gap:8px}
+.progress-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.08em}
+.progress-track{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:var(--green);border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+/* Toolbar */
+.toolbar{display:flex;gap:12px;padding:16px 32px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.filter-group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.filter-label{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.pill{background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:5px 14px;font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s;white-space:nowrap;font-family:'Syne',sans-serif}
+.pill:hover{border-color:var(--accent);color:var(--accent)}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#0a0e17;font-weight:600}
+.pill.diff-easy.active{background:var(--green);border-color:var(--green);color:#0a0e17}
+.pill.diff-medium.active{background:var(--yellow);border-color:var(--yellow);color:#0a0e17}
+.pill.diff-hard.active{background:var(--red);border-color:var(--red);color:#0a0e17}
+.toolbar-sep{width:1px;height:24px;background:var(--border)}
+
+/* Company bar */
+.company-bar{padding:12px 32px;border-bottom:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.company-pill{background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:4px 12px;font-size:11px;color:var(--text2);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px;font-family:'Syne',sans-serif}
+.company-pill .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.company-pill:hover{border-color:var(--accent);color:var(--text)}
+.company-pill.active{border-color:var(--accent);background:rgba(56,189,248,.1);color:var(--accent)}
+
+/* Table */
+.table-wrap{padding:0 32px 60px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{padding:14px 12px;text-align:left;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;cursor:pointer;white-space:nowrap;user-select:none}
+thead th:hover{color:var(--text2)}
+thead th.sorted{color:var(--accent)}
+.sort-icon{opacity:.4;font-size:10px;margin-left:4px}
+thead th.sorted .sort-icon{opacity:1;color:var(--accent)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:hover{background:var(--surface2)}
+tbody tr.solved-row{background:var(--solved-row)}
+tbody tr.hidden{display:none}
+td{padding:12px;vertical-align:middle}
+td.num{font-family:'JetBrains Mono',monospace;color:var(--text3);font-size:12px;width:60px}
+td.title a{color:var(--text);text-decoration:none;font-weight:500;transition:color .15s}
+td.title a:hover{color:var(--accent)}
+.ext-icon{opacity:0;font-size:11px;margin-left:5px;transition:opacity .15s}
+td.title a:hover .ext-icon{opacity:1}
+.diff-badge{display:inline-block;padding:2px 10px;border-radius:100px;font-size:11px;font-weight:600;font-family:'JetBrains Mono',monospace}
+.diff-easy{background:var(--green-bg);color:var(--green)}
+.diff-medium{background:var(--yellow-bg);color:var(--yellow)}
+.diff-hard{background:var(--red-bg);color:var(--red)}
+.tags-cell{display:flex;flex-wrap:wrap;gap:4px;max-width:380px}
+.company-tag{padding:2px 8px;border-radius:100px;font-size:10px;font-weight:500;letter-spacing:.04em;border:1px solid;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.topic-tag{padding:2px 8px;border-radius:4px;font-size:10px;color:var(--text3);background:var(--surface2);border:1px solid var(--border);font-family:'JetBrains Mono',monospace}
+.check-wrap{text-align:center}
+.check-btn{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border2);background:transparent;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center}
+.check-btn:hover{border-color:var(--green)}
+.check-btn.checked{background:var(--green-bg);border-color:var(--green)}
+.check-btn svg{width:12px;height:12px;stroke:var(--green);display:none}
+.check-btn.checked svg{display:block}
+
+/* Empty state */
+#empty-state{display:none;text-align:center;padding:80px 32px;color:var(--text3)}
+#empty-state svg{width:48px;height:48px;stroke:var(--border2);margin-bottom:16px}
+
+/* Toast */
+.toast{position:fixed;bottom:32px;right:32px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r);padding:12px 20px;font-size:13px;color:var(--text);z-index:200;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border2)}
+
+@media(max-width:768px){
+  .stats-bar,.toolbar,.company-bar,.table-wrap{padding-left:16px;padding-right:16px}
+  header{padding:0 16px}
+  #search{width:160px}
+  .upload-card{padding:36px 24px}
+}
+</style>
+</head>
+<body>
+
+<!-- UPLOAD SCREEN -->
+<div id="upload-screen">
+  <div class="upload-logo">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+    DSA<span>/</span>TRACKER
+  </div>
+  <div class="upload-card">
+    <h1>Import your questions</h1>
+    <p>Drop your company-wise LeetCode CSV file below. Questions from multiple companies are merged automatically — no duplicates, just company tags.</p>
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="csv-file-input" accept=".csv" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="12" y2="12"/><line x1="15" y1="15" x2="12" y2="12"/></svg>
+      <p><strong>Click or drag</strong> your CSV file here</p>
+    </div>
+    <p class="upload-hint">
+      Supported columns (any order, case-insensitive):<br/>
+      ID &nbsp;·&nbsp; Title &nbsp;·&nbsp; Difficulty &nbsp;·&nbsp; Company &nbsp;·&nbsp; URL / Link &nbsp;·&nbsp; Topics / Tags
+    </p>
+    <button class="btn-demo" onclick="loadDemo()">⚡ Load 120 demo questions instead</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <header>
+    <div class="logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      DSA<span class="slash">/</span>TRACKER
+    </div>
+    <div class="spacer"></div>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" type="text" placeholder="Search questions, companies, topics…" oninput="applyFilters()" />
+    </div>
+    <button class="header-btn" onclick="exportProgress()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <button class="header-btn" onclick="openImport()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Import
+    </button>
+    <button class="header-btn" onclick="resetData()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.75L1 10"/></svg>
+      Reset
+    </button>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat-chip total"><span class="label">Total</span><span class="value" id="stat-total">0</span></div>
+    <div class="stat-chip solved"><span class="label">Solved</span><span class="value" id="stat-solved">0</span></div>
+    <div class="stat-chip easy"><span class="label">Easy</span><span class="value" id="stat-easy">0</span></div>
+    <div class="stat-chip medium"><span class="label">Medium</span><span class="value" id="stat-medium">0</span></div>
+    <div class="stat-chip hard"><span class="label">Hard</span><span class="value" id="stat-hard">0</span></div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>OVERALL PROGRESS</span><span id="progress-pct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <span class="filter-label">Difficulty</span>
+    <div class="filter-group">
+      <div class="pill active" data-diff="All" onclick="setDiffFilter(this)">All</div>
+      <div class="pill diff-easy" data-diff="Easy" onclick="setDiffFilter(this)">Easy</div>
+      <div class="pill diff-medium" data-diff="Medium" onclick="setDiffFilter(this)">Medium</div>
+      <div class="pill diff-hard" data-diff="Hard" onclick="setDiffFilter(this)">Hard</div>
+    </div>
+    <div class="toolbar-sep"></div>
+    <span class="filter-label">Status</span>
+    <div class="filter-group">
+      <div class="pill active" data-status="All" onclick="setStatusFilter(this)">All</div>
+      <div class="pill" data-status="Solved" onclick="setStatusFilter(this)">Solved</div>
+      <div class="pill" data-status="Unsolved" onclick="setStatusFilter(this)">Unsolved</div>
+    </div>
+  </div>
+
+  <div class="company-bar" id="company-bar">
+    <span class="filter-label" style="margin-right:4px">Company</span>
+  </div>
+
+  <div class="table-wrap">
+    <table id="q-table">
+      <thead>
+        <tr>
+          <th onclick="sortBy('id')"># <span class="sort-icon">↕</span></th>
+          <th>Title</th>
+          <th onclick="sortBy('difficulty')">Difficulty <span class="sort-icon">↕</span></th>
+          <th>Companies</th>
+          <th>Topics</th>
+          <th onclick="sortBy('solved')" style="text-align:center">Done <span class="sort-icon">↕</span></th>
+        </tr>
+      </thead>
+      <tbody id="q-body"></tbody>
+    </table>
+    <div id="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p>No questions match your current filters.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Hidden file input for re-import -->
+<input type="file" id="reimport-input" accept=".csv" style="display:none" />
+
+<script>
+var questions=[], solved={}, filterDiff='All', filterStatus='All', filterCompany='All', sortCol='id', sortDir=1;
+
+var PALETTE=[
+  {bg:'rgba(56,189,248,.13)',bd:'rgba(56,189,248,.45)',tx:'#7dd3fc'},
+  {bg:'rgba(167,139,250,.13)',bd:'rgba(167,139,250,.45)',tx:'#c4b5fd'},
+  {bg:'rgba(52,211,153,.13)',bd:'rgba(52,211,153,.45)',tx:'#6ee7b7'},
+  {bg:'rgba(251,191,36,.13)',bd:'rgba(251,191,36,.45)',tx:'#fde68a'},
+  {bg:'rgba(248,113,113,.13)',bd:'rgba(248,113,113,.45)',tx:'#fca5a5'},
+  {bg:'rgba(251,146,60,.13)',bd:'rgba(251,146,60,.45)',tx:'#fdba74'},
+  {bg:'rgba(34,211,238,.13)',bd:'rgba(34,211,238,.45)',tx:'#67e8f9'},
+  {bg:'rgba(232,121,249,.13)',bd:'rgba(232,121,249,.45)',tx:'#f0abfc'},
+  {bg:'rgba(129,140,248,.13)',bd:'rgba(129,140,248,.45)',tx:'#a5b4fc'},
+  {bg:'rgba(163,230,53,.13)',bd:'rgba(163,230,53,.45)',tx:'#bef264'},
+  {bg:'rgba(244,114,182,.13)',bd:'rgba(244,114,182,.45)',tx:'#f9a8d4'},
+  {bg:'rgba(20,184,166,.13)',bd:'rgba(20,184,166,.45)',tx:'#5eead4'},
+];
+var colorMap={}, colorIdx=0;
+function getColor(c){if(!colorMap[c]){colorMap[c]=PALETTE[colorIdx%PALETTE.length];colorIdx++;}return colorMap[c];}
+
+/* ── CSV parser ─────────────────────────────────── */
+function parseLine(l){
+  var cols=[],cur='',inQ=false;
+  for(var i=0;i<l.length;i++){
+    var ch=l[i];
+    if(ch==='"'){inQ=!inQ;}
+    else if(ch===','&&!inQ){cols.push(cur);cur='';}
+    else{cur+=ch;}
+  }
+  cols.push(cur);
+  return cols;
+}
+function normDiff(d){
+  if(!d)return'Medium';
+  var dl=d.toLowerCase();
+  if(dl.includes('easy')||dl==='e')return'Easy';
+  if(dl.includes('hard')||dl==='h')return'Hard';
+  return'Medium';
+}
+function titleToSlug(t){return t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function parseCSV(text){
+  var lines=text.split(/\r?\n/).filter(function(l){return l.trim();});
+  if(!lines.length)return[];
+  var hdr=parseLine(lines[0]).map(function(h){return h.trim().toLowerCase().replace(/\s+/g,'_');});
+  function fi(){for(var i=0;i<arguments.length;i++){var x=hdr.indexOf(arguments[i]);if(x>=0)return x;}return-1;}
+  var idI=fi('id','#','no','number','question_id','lc_id','serial');
+  var tiI=fi('title','name','question','problem','question_title','problem_name');
+  var dfI=fi('difficulty','diff','level','hard_level');
+  var coI=fi('company','companies','company_name','firm','company_tags');
+  var urI=fi('url','link','problem_url','leetcode_url','lc_link','href');
+  var toI=fi('topics','tags','topic','tag','related_topics','categories');
+  var map=new Map();
+  for(var i=1;i<lines.length;i++){
+    var row=parseLine(lines[i]);
+    var g=function(idx){return(idx>=0&&row[idx]!==undefined)?row[idx].trim():'';};
+    var rawTitle=g(tiI)||('Question '+i);
+    var rawId=g(idI);
+    var diff=normDiff(g(dfI));
+    var company=g(coI);
+    var topics=g(toI);
+    var url=g(urI);
+    if(!url&&rawTitle){url='https://leetcode.com/problems/'+titleToSlug(rawTitle)+'/';}
+    var numId=rawId?parseInt(rawId,10):NaN;
+    var key=(!isNaN(numId))?String(numId):rawTitle.toLowerCase().replace(/\s+/g,'');
+    if(map.has(key)){
+      var ex=map.get(key);
+      if(company&&!ex.companies.includes(company))ex.companies.push(company);
+    }else{
+      map.set(key,{
+        id:!isNaN(numId)?numId:rawTitle,
+        title:rawTitle,difficulty:diff,
+        companies:company?[company]:[],
+        url:url,
+        topics:topics?topics.split(/[,;|]/).map(function(t){return t.trim();}).filter(Boolean):[],
+      });
+    }
+  }
+  return Array.from(map.values());
+}
+
+/* ── Demo data ──────────────────────────────────── */
+var DEMO="ID,Title,Difficulty,Company,URL,Topics\n1,Two Sum,Easy,Google,https://leetcode.com/problems/two-sum/,Array;Hash Table\n1,Two Sum,Easy,Amazon,https://leetcode.com/problems/two-sum/,Array;Hash Table\n1,Two Sum,Easy,Microsoft,https://leetcode.com/problems/two-sum/,Array;Hash Table\n2,Add Two Numbers,Medium,Amazon,https://leetcode.com/problems/add-two-numbers/,Linked List;Math\n3,Longest Substring Without Repeating Characters,Medium,Google,https://leetcode.com/problems/longest-substring-without-repeating-characters/,Hash Table;Sliding Window\n3,Longest Substring Without Repeating Characters,Medium,Facebook,https://leetcode.com/problems/longest-substring-without-repeating-characters/,Hash Table;Sliding Window\n4,Median of Two Sorted Arrays,Hard,Google,https://leetcode.com/problems/median-of-two-sorted-arrays/,Binary Search;Divide and Conquer\n5,Longest Palindromic Substring,Medium,Amazon,https://leetcode.com/problems/longest-palindromic-substring/,Dynamic Programming;String\n11,Container With Most Water,Medium,Google,https://leetcode.com/problems/container-with-most-water/,Two Pointers;Greedy\n15,3Sum,Medium,Facebook,https://leetcode.com/problems/3sum/,Two Pointers;Sorting\n15,3Sum,Medium,Amazon,https://leetcode.com/problems/3sum/,Two Pointers;Sorting\n17,Letter Combinations of a Phone Number,Medium,Google,https://leetcode.com/problems/letter-combinations-of-a-phone-number/,Backtracking;String\n20,Valid Parentheses,Easy,Amazon,https://leetcode.com/problems/valid-parentheses/,Stack;String\n20,Valid Parentheses,Easy,Microsoft,https://leetcode.com/problems/valid-parentheses/,Stack;String\n21,Merge Two Sorted Lists,Easy,Amazon,https://leetcode.com/problems/merge-two-sorted-lists/,Linked List;Recursion\n21,Merge Two Sorted Lists,Easy,Google,https://leetcode.com/problems/merge-two-sorted-lists/,Linked List;Recursion\n23,Merge k Sorted Lists,Hard,Facebook,https://leetcode.com/problems/merge-k-sorted-lists/,Linked List;Priority Queue\n33,Search in Rotated Sorted Array,Medium,Google,https://leetcode.com/problems/search-in-rotated-sorted-array/,Binary Search;Array\n42,Trapping Rain Water,Hard,Amazon,https://leetcode.com/problems/trapping-rain-water/,Two Pointers;Dynamic Programming\n42,Trapping Rain Water,Hard,Google,https://leetcode.com/problems/trapping-rain-water/,Two Pointers;Dynamic Programming\n46,Permutations,Medium,Microsoft,https://leetcode.com/problems/permutations/,Backtracking;Array\n49,Group Anagrams,Medium,Amazon,https://leetcode.com/problems/group-anagrams/,Hash Table;String\n49,Group Anagrams,Medium,Google,https://leetcode.com/problems/group-anagrams/,Hash Table;String\n53,Maximum Subarray,Medium,Amazon,https://leetcode.com/problems/maximum-subarray/,Dynamic Programming;Divide and Conquer\n56,Merge Intervals,Medium,Google,https://leetcode.com/problems/merge-intervals/,Sorting;Array\n56,Merge Intervals,Medium,Facebook,https://leetcode.com/problems/merge-intervals/,Sorting;Array\n70,Climbing Stairs,Easy,Amazon,https://leetcode.com/problems/climbing-stairs/,Dynamic Programming;Math\n72,Edit Distance,Hard,Google,https://leetcode.com/problems/edit-distance/,Dynamic Programming;String\n76,Minimum Window Substring,Hard,Facebook,https://leetcode.com/problems/minimum-window-substring/,Hash Table;Sliding Window\n78,Subsets,Medium,Facebook,https://leetcode.com/problems/subsets/,Backtracking;Bit Manipulation\n84,Largest Rectangle in Histogram,Hard,Amazon,https://leetcode.com/problems/largest-rectangle-in-histogram/,Stack;Monotonic Stack\n98,Validate Binary Search Tree,Medium,Amazon,https://leetcode.com/problems/validate-binary-search-tree/,Tree;DFS\n102,Binary Tree Level Order Traversal,Medium,Microsoft,https://leetcode.com/problems/binary-tree-level-order-traversal/,BFS;Tree\n105,Construct Binary Tree from Preorder and Inorder,Medium,Google,https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/,Tree;Hash Table\n121,Best Time to Buy and Sell Stock,Easy,Amazon,https://leetcode.com/problems/best-time-to-buy-and-sell-stock/,Dynamic Programming;Array\n121,Best Time to Buy and Sell Stock,Easy,Google,https://leetcode.com/problems/best-time-to-buy-and-sell-stock/,Dynamic Programming;Array\n124,Binary Tree Maximum Path Sum,Hard,Facebook,https://leetcode.com/problems/binary-tree-maximum-path-sum/,Tree;DFS\n128,Longest Consecutive Sequence,Medium,Google,https://leetcode.com/problems/longest-consecutive-sequence/,Hash Table;Union Find\n138,Copy List with Random Pointer,Medium,Amazon,https://leetcode.com/problems/copy-list-with-random-pointer/,Linked List;Hash Table\n139,Word Break,Medium,Google,https://leetcode.com/problems/word-break/,Dynamic Programming;Trie\n141,Linked List Cycle,Easy,Amazon,https://leetcode.com/problems/linked-list-cycle/,Linked List;Two Pointers\n146,LRU Cache,Medium,Amazon,https://leetcode.com/problems/lru-cache/,Hash Table;Linked List\n146,LRU Cache,Medium,Facebook,https://leetcode.com/problems/lru-cache/,Hash Table;Linked List\n148,Sort List,Medium,Microsoft,https://leetcode.com/problems/sort-list/,Linked List;Sorting\n152,Maximum Product Subarray,Medium,Amazon,https://leetcode.com/problems/maximum-product-subarray/,Dynamic Programming;Array\n153,Find Minimum in Rotated Sorted Array,Medium,Microsoft,https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/,Binary Search;Array\n160,Intersection of Two Linked Lists,Easy,Amazon,https://leetcode.com/problems/intersection-of-two-linked-lists/,Linked List;Two Pointers\n200,Number of Islands,Medium,Amazon,https://leetcode.com/problems/number-of-islands/,DFS;BFS;Union Find\n200,Number of Islands,Medium,Google,https://leetcode.com/problems/number-of-islands/,DFS;BFS;Union Find\n200,Number of Islands,Medium,Facebook,https://leetcode.com/problems/number-of-islands/,DFS;BFS;Union Find\n207,Course Schedule,Medium,Google,https://leetcode.com/problems/course-schedule/,Graph;Topological Sort\n208,Implement Trie,Medium,Google,https://leetcode.com/problems/implement-trie-prefix-tree/,Trie;Design\n212,Word Search II,Hard,Google,https://leetcode.com/problems/word-search-ii/,Trie;Backtracking\n215,Kth Largest Element in an Array,Medium,Amazon,https://leetcode.com/problems/kth-largest-element-in-an-array/,Sorting;Heap\n217,Contains Duplicate,Easy,Amazon,https://leetcode.com/problems/contains-duplicate/,Array;Hash Table\n226,Invert Binary Tree,Easy,Google,https://leetcode.com/problems/invert-binary-tree/,Tree;BFS\n230,Kth Smallest Element in a BST,Medium,Facebook,https://leetcode.com/problems/kth-smallest-element-in-a-bst/,Tree;DFS\n236,Lowest Common Ancestor of Binary Tree,Medium,Facebook,https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/,Tree;DFS\n238,Product of Array Except Self,Medium,Facebook,https://leetcode.com/problems/product-of-array-except-self/,Array;Prefix Sum\n239,Sliding Window Maximum,Hard,Google,https://leetcode.com/problems/sliding-window-maximum/,Sliding Window;Monotonic Deque\n242,Valid Anagram,Easy,Amazon,https://leetcode.com/problems/valid-anagram/,Hash Table;Sorting\n268,Missing Number,Easy,Microsoft,https://leetcode.com/problems/missing-number/,Array;Math\n283,Move Zeroes,Easy,Facebook,https://leetcode.com/problems/move-zeroes/,Array;Two Pointers\n295,Find Median from Data Stream,Hard,Google,https://leetcode.com/problems/find-median-from-data-stream/,Heap;Design\n297,Serialize and Deserialize Binary Tree,Hard,Facebook,https://leetcode.com/problems/serialize-and-deserialize-binary-tree/,Tree;BFS\n300,Longest Increasing Subsequence,Medium,Google,https://leetcode.com/problems/longest-increasing-subsequence/,Dynamic Programming;Binary Search\n322,Coin Change,Medium,Amazon,https://leetcode.com/problems/coin-change/,Dynamic Programming;BFS\n322,Coin Change,Medium,Google,https://leetcode.com/problems/coin-change/,Dynamic Programming;BFS\n338,Counting Bits,Easy,Microsoft,https://leetcode.com/problems/counting-bits/,Dynamic Programming;Bit Manipulation\n347,Top K Frequent Elements,Medium,Facebook,https://leetcode.com/problems/top-k-frequent-elements/,Hash Table;Heap\n371,Sum of Two Integers,Medium,Facebook,https://leetcode.com/problems/sum-of-two-integers/,Bit Manipulation;Math\n380,Insert Delete GetRandom O(1),Medium,Amazon,https://leetcode.com/problems/insert-delete-getrandom-o1/,Hash Table;Design\n394,Decode String,Medium,Google,https://leetcode.com/problems/decode-string/,Stack;Recursion\n412,Fizz Buzz,Easy,Microsoft,https://leetcode.com/problems/fizz-buzz/,Math;String\n416,Partition Equal Subset Sum,Medium,Amazon,https://leetcode.com/problems/partition-equal-subset-sum/,Dynamic Programming;Array\n424,Longest Repeating Character Replacement,Medium,Google,https://leetcode.com/problems/longest-repeating-character-replacement/,Sliding Window;Hash Table\n435,Non-overlapping Intervals,Medium,Google,https://leetcode.com/problems/non-overlapping-intervals/,Greedy;Sorting\n438,Find All Anagrams in a String,Medium,Facebook,https://leetcode.com/problems/find-all-anagrams-in-a-string/,Sliding Window;Hash Table\n460,LFU Cache,Hard,Google,https://leetcode.com/problems/lfu-cache/,Hash Table;Design\n494,Target Sum,Medium,Facebook,https://leetcode.com/problems/target-sum/,Dynamic Programming;Backtracking\n523,Continuous Subarray Sum,Medium,Facebook,https://leetcode.com/problems/continuous-subarray-sum/,Hash Table;Math\n543,Diameter of Binary Tree,Easy,Facebook,https://leetcode.com/problems/diameter-of-binary-tree/,Tree;DFS\n560,Subarray Sum Equals K,Medium,Facebook,https://leetcode.com/problems/subarray-sum-equals-k/,Hash Table;Prefix Sum\n572,Subtree of Another Tree,Easy,Amazon,https://leetcode.com/problems/subtree-of-another-tree/,Tree;DFS\n621,Task Scheduler,Medium,Facebook,https://leetcode.com/problems/task-scheduler/,Greedy;Heap\n647,Palindromic Substrings,Medium,Facebook,https://leetcode.com/problems/palindromic-substrings/,Dynamic Programming;Two Pointers\n695,Max Area of Island,Medium,Google,https://leetcode.com/problems/max-area-of-island/,DFS;BFS;Array\n703,Kth Largest Element in Stream,Easy,Amazon,https://leetcode.com/problems/kth-largest-element-in-a-stream/,Heap;BST\n721,Accounts Merge,Medium,Google,https://leetcode.com/problems/accounts-merge/,Union Find;Graph\n739,Daily Temperatures,Medium,Amazon,https://leetcode.com/problems/daily-temperatures/,Monotonic Stack;Array\n763,Partition Labels,Medium,Amazon,https://leetcode.com/problems/partition-labels/,Greedy;Hash Table\n787,Cheapest Flights Within K Stops,Medium,Google,https://leetcode.com/problems/cheapest-flights-within-k-stops/,Dynamic Programming;Graph\n844,Backspace String Compare,Easy,Microsoft,https://leetcode.com/problems/backspace-string-compare/,Two Pointers;String\n875,Koko Eating Bananas,Medium,Google,https://leetcode.com/problems/koko-eating-bananas/,Binary Search;Array\n895,Maximum Frequency Stack,Hard,Amazon,https://leetcode.com/problems/maximum-frequency-stack/,Stack;Hash Table\n973,K Closest Points to Origin,Medium,Facebook,https://leetcode.com/problems/k-closest-points-to-origin/,Heap;Sorting\n977,Squares of a Sorted Array,Easy,Microsoft,https://leetcode.com/problems/squares-of-a-sorted-array/,Array;Two Pointers\n981,Time Based Key-Value Store,Medium,Google,https://leetcode.com/problems/time-based-key-value-store/,Binary Search;Hash Table\n994,Rotting Oranges,Medium,Amazon,https://leetcode.com/problems/rotting-oranges/,BFS;Matrix\n1004,Max Consecutive Ones III,Medium,Google,https://leetcode.com/problems/max-consecutive-ones-iii/,Sliding Window;Binary Search\n1046,Last Stone Weight,Easy,Amazon,https://leetcode.com/problems/last-stone-weight/,Heap;Array\n1091,Shortest Path in Binary Matrix,Medium,Facebook,https://leetcode.com/problems/shortest-path-in-binary-matrix/,BFS;Matrix\n1143,Longest Common Subsequence,Medium,Google,https://leetcode.com/problems/longest-common-subsequence/,Dynamic Programming;String\n1235,Maximum Profit in Job Scheduling,Hard,Google,https://leetcode.com/problems/maximum-profit-in-job-scheduling/,Dynamic Programming;Binary Search\n1249,Minimum Remove to Make Parentheses Valid,Medium,Facebook,https://leetcode.com/problems/minimum-remove-to-make-valid-parentheses/,Stack;String\n1268,Search Suggestions System,Medium,Amazon,https://leetcode.com/problems/search-suggestions-system/,Trie;Binary Search\n1338,Reduce Array Size to Half,Medium,Amazon,https://leetcode.com/problems/reduce-array-size-to-the-half/,Hash Table;Greedy\n1448,Count Good Nodes in Binary Tree,Medium,Microsoft,https://leetcode.com/problems/count-good-nodes-in-binary-tree/,Tree;DFS\n1456,Maximum Number of Vowels in Substring,Medium,Microsoft,https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/,Sliding Window;String\n1480,Running Sum of 1d Array,Easy,Amazon,https://leetcode.com/problems/running-sum-of-1d-array/,Prefix Sum;Array\n1514,Path with Maximum Probability,Medium,Google,https://leetcode.com/problems/path-with-maximum-probability/,Graph;Dijkstra\n1539,Kth Missing Positive Number,Easy,Google,https://leetcode.com/problems/kth-missing-positive-number/,Binary Search;Array\n1584,Min Cost to Connect All Points,Medium,Google,https://leetcode.com/problems/min-cost-to-connect-all-points/,Minimum Spanning Tree;Prim\n1642,Furthest Building You Can Reach,Medium,Amazon,https://leetcode.com/problems/furthest-building-you-can-reach/,Greedy;Heap\n1647,Minimum Deletions to Make Char Unique,Medium,Facebook,https://leetcode.com/problems/minimum-deletions-to-make-character-frequencies-unique/,Greedy;Hash Table\n1650,Lowest Common Ancestor III,Medium,Facebook,https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree-iii/,Tree;Two Pointers\n1657,Determine if Two Strings Are Close,Medium,Amazon,https://leetcode.com/problems/determine-if-two-strings-are-close/,Hash Table;String\n1695,Maximum Erasure Value,Medium,Amazon,https://leetcode.com/problems/maximum-erasure-value/,Sliding Window;Hash Table\n1768,Merge Strings Alternately,Easy,Microsoft,https://leetcode.com/problems/merge-strings-alternately/,String;Two Pointers\n1838,Frequency of Most Frequent Element,Medium,Amazon,https://leetcode.com/problems/frequency-of-the-most-frequent-element/,Sliding Window;Sorting\n1971,Find if Path Exists in Graph,Easy,Google,https://leetcode.com/problems/find-if-path-exists-in-graph/,Graph;BFS\n2013,Detect Squares,Medium,Facebook,https://leetcode.com/problems/detect-squares/,Hash Table;Design\n2095,Delete Middle Node of Linked List,Medium,Amazon,https://leetcode.com/problems/delete-the-middle-node-of-a-linked-list/,Linked List;Two Pointers\n2215,Find Difference of Two Arrays,Easy,Microsoft,https://leetcode.com/problems/find-the-difference-of-two-arrays/,Array;Hash Table";
+
+/* ── Storage ─────────────────────────────────────── */
+function saveState(){try{localStorage.setItem('dsa_q',JSON.stringify(questions));localStorage.setItem('dsa_s',JSON.stringify(solved));}catch(e){}}
+function loadState(){try{var q=localStorage.getItem('dsa_q'),s=localStorage.getItem('dsa_s');if(q)questions=JSON.parse(q);if(s)solved=JSON.parse(s);return questions.length>0;}catch(e){return false;}}
+
+/* ── Boot ────────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded',function(){
+  if(loadState()){showApp();}
+  setupDrop();
+  document.getElementById('reimport-input').addEventListener('change',function(){handleFile(this.files[0]);});
+});
+
+function setupDrop(){
+  var zone=document.getElementById('drop-zone');
+  var inp=document.getElementById('csv-file-input');
+  zone.addEventListener('dragover',function(e){e.preventDefault();zone.classList.add('drag-over');});
+  zone.addEventListener('dragleave',function(){zone.classList.remove('drag-over');});
+  zone.addEventListener('drop',function(e){e.preventDefault();zone.classList.remove('drag-over');handleFile(e.dataTransfer.files[0]);});
+  inp.addEventListener('change',function(){handleFile(inp.files[0]);});
+}
+
+function handleFile(file){
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var parsed=parseCSV(e.target.result);
+    if(!parsed.length){showToast('No questions found — check CSV format');return;}
+    /* Merge with existing, adding new company tags */
+    var existMap=new Map();
+    questions.forEach(function(q){existMap.set(String(q.id),q);});
+    parsed.forEach(function(p){
+      var k=String(p.id);
+      if(existMap.has(k)){
+        var ex=existMap.get(k);
+        p.companies.forEach(function(c){if(!ex.companies.includes(c))ex.companies.push(c);});
+      }else{existMap.set(k,p);}
+    });
+    questions=Array.from(existMap.values());
+    saveState();showApp();
+    showToast('Loaded '+questions.length+' unique questions');
+  };
+  reader.readAsText(file);
+}
+
+function loadDemo(){questions=parseCSV(DEMO);solved={};saveState();showApp();}
+function openImport(){document.getElementById('reimport-input').click();}
+
+function showApp(){
+  document.getElementById('upload-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  buildCompanyBar();renderTable();updateStats();
+}
+
+/* ── Company bar ─────────────────────────────────── */
+function buildCompanyBar(){
+  var companies=[...new Set(questions.flatMap(function(q){return q.companies;}))].sort();
+  var bar=document.getElementById('company-bar');
+  bar.innerHTML='<span class="filter-label" style="margin-right:4px">Company</span>';
+  function makePill(label,company,active){
+    var p=document.createElement('div');
+    p.className='company-pill'+(active?' active':'');
+    p.dataset.company=company;
+    if(company!=='All'){
+      var c=getColor(company);
+      var dot=document.createElement('span');
+      dot.className='dot';dot.style.background=c.tx;
+      p.appendChild(dot);
+    }
+    p.appendChild(document.createTextNode(label));
+    p.onclick=function(){setCompanyFilter(p);};
+    return p;
+  }
+  bar.appendChild(makePill('All','All',true));
+  companies.forEach(function(c){bar.appendChild(makePill(c,c,false));});
+}
+
+function setCompanyFilter(el){
+  document.querySelectorAll('.company-pill').forEach(function(p){p.classList.remove('active');});
+  el.classList.add('active');
+  filterCompany=el.dataset.company;
+  applyFilters();
+}
+
+/* ── Filters ─────────────────────────────────────── */
+function setDiffFilter(el){
+  document.querySelectorAll('[data-diff]').forEach(function(p){p.classList.remove('active');});
+  el.classList.add('active');filterDiff=el.dataset.diff;applyFilters();
+}
+function setStatusFilter(el){
+  document.querySelectorAll('[data-status]').forEach(function(p){p.classList.remove('active');});
+  el.classList.add('active');filterStatus=el.dataset.status;applyFilters();
+}
+function applyFilters(){
+  var search=document.getElementById('search').value.toLowerCase();
+  var visible=0;
+  document.querySelectorAll('#q-body tr').forEach(function(tr){
+    var q=questions.find(function(x){return String(x.id)===tr.dataset.qid;});
+    if(!q)return;
+    var isSolved=!!solved[String(q.id)];
+    var ok=
+      (filterDiff==='All'||q.difficulty===filterDiff)&&
+      (filterStatus==='All'||(filterStatus==='Solved'&&isSolved)||(filterStatus==='Unsolved'&&!isSolved))&&
+      (filterCompany==='All'||q.companies.includes(filterCompany))&&
+      (!search||q.title.toLowerCase().includes(search)||String(q.id).includes(search)||
+        q.companies.some(function(c){return c.toLowerCase().includes(search);})||
+        q.topics.some(function(t){return t.toLowerCase().includes(search);}));
+    tr.classList.toggle('hidden',!ok);
+    if(ok)visible++;
+  });
+  document.getElementById('empty-state').style.display=visible===0?'block':'none';
+}
+
+/* ── Sort ────────────────────────────────────────── */
+function sortBy(col){
+  if(sortCol===col)sortDir*=-1;else{sortCol=col;sortDir=1;}
+  document.querySelectorAll('thead th').forEach(function(th){th.classList.remove('sorted');});
+  var ths=document.querySelectorAll('thead th');
+  var map={id:0,difficulty:2,solved:5};
+  if(map[col]!==undefined)ths[map[col]].classList.add('sorted');
+  renderTable();
+}
+
+/* ── Render table ────────────────────────────────── */
+function renderTable(){
+  var diffO={Easy:0,Medium:1,Hard:2};
+  var sorted=questions.slice().sort(function(a,b){
+    var va,vb;
+    if(sortCol==='id'){va=typeof a.id==='number'?a.id:9999;vb=typeof b.id==='number'?b.id:9999;}
+    else if(sortCol==='difficulty'){va=diffO[a.difficulty]??1;vb=diffO[b.difficulty]??1;}
+    else if(sortCol==='solved'){va=solved[String(a.id)]?1:0;vb=solved[String(b.id)]?1:0;}
+    else{va=0;vb=0;}
+    return(va-vb)*sortDir;
+  });
+  var tbody=document.getElementById('q-body');
+  tbody.innerHTML='';
+  sorted.forEach(function(q){
+    var isSolved=!!solved[String(q.id)];
+    var tr=document.createElement('tr');
+    tr.dataset.qid=String(q.id);
+    if(isSolved)tr.classList.add('solved-row');
+
+    var companyHTML=q.companies.map(function(c){
+      var col=getColor(c);
+      return'<span class="company-tag" style="background:'+col.bg+';border-color:'+col.bd+';color:'+col.tx+'">'+esc(c)+'</span>';
+    }).join('');
+
+    var topicHTML=q.topics.slice(0,3).map(function(t){
+      return'<span class="topic-tag">'+esc(t)+'</span>';
+    }).join('');
+
+    var numDisp=typeof q.id==='number'?q.id:'—';
+    var diffCls='diff-'+q.difficulty.toLowerCase();
+
+    td=function(cls,html){return'<td class="'+cls+'">'+html+'</td>';};
+
+    tr.innerHTML=
+      '<td class="num">'+numDisp+'</td>'+
+      '<td class="title"><a href="'+esc(q.url)+'" target="_blank" rel="noopener">'+esc(q.title)+'<span class="ext-icon">↗</span></a></td>'+
+      '<td><span class="diff-badge '+diffCls+'">'+q.difficulty+'</span></td>'+
+      '<td><div class="tags-cell">'+companyHTML+'</div></td>'+
+      '<td><div class="tags-cell">'+topicHTML+'</div></td>'+
+      '<td class="check-wrap"><button class="check-btn'+(isSolved?' checked':'')+'" data-qid="'+String(q.id)+'" onclick="toggleSolved(this)" title="Toggle solved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></button></td>';
+    tbody.appendChild(tr);
+  });
+  applyFilters();
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ── Toggle solved ───────────────────────────────── */
+function toggleSolved(btn){
+  var id=btn.dataset.qid;
+  solved[id]=!solved[id];
+  btn.classList.toggle('checked',!!solved[id]);
+  btn.closest('tr').classList.toggle('solved-row',!!solved[id]);
+  saveState();updateStats();
+  showToast(solved[id]?'✓ Marked as solved':'Marked as unsolved');
+}
+
+/* ── Stats ───────────────────────────────────────── */
+function updateStats(){
+  var total=questions.length;
+  var solvedC=Object.values(solved).filter(Boolean).length;
+  var easy=questions.filter(function(q){return q.difficulty==='Easy';}).length;
+  var medium=questions.filter(function(q){return q.difficulty==='Medium';}).length;
+  var hard=questions.filter(function(q){return q.difficulty==='Hard';}).length;
+  var pct=total?Math.round(solvedC/total*100):0;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-solved').textContent=solvedC;
+  document.getElementById('stat-easy').textContent=easy;
+  document.getElementById('stat-medium').textContent=medium;
+  document.getElementById('stat-hard').textContent=hard;
+  document.getElementById('progress-pct').textContent=pct+'%';
+  document.getElementById('progress-fill').style.width=pct+'%';
+}
+
+/* ── Export ──────────────────────────────────────── */
+function exportProgress(){
+  var data={exported:new Date().toISOString(),total:questions.length,
+    solved:Object.values(solved).filter(Boolean).length,
+    questions:questions.map(function(q){return Object.assign({},q,{solved:!!solved[String(q.id)]});})};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='dsa-progress-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  showToast('Progress exported as JSON!');
+}
+
+function resetData(){
+  if(!confirm('Clear all questions and progress?'))return;
+  localStorage.clear();questions=[];solved={};
+  document.getElementById('upload-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+}
+
+/* ── Toast ───────────────────────────────────────── */
+var toastTimer;
+function showToast(msg){
+  var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},2200);
+}
+</script>
+</body>
+</html>
